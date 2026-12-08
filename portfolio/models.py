@@ -1,6 +1,6 @@
 from django.db import models
 from django.core.validators import MinLengthValidator
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import make_password, identify_hasher
 
 
 class Project(models.Model):
@@ -15,7 +15,11 @@ class Project(models.Model):
     
     #Here this save() below is included then to hash the password for flaw 2. cryptographic failure.
     #def save(self, *args, **kwargs):
-    #    self.draft_password = make_password(self.draft_password)
+    #    if self.draft_password:
+    #        try:
+    #            identify_hasher(self.draft_password)
+    #        except ValueError:
+    #            self.draft_password = make_password(self.draft_password)
     #    super().save(*args, **kwargs)
 
     def __str__(self):

@@ -1,8 +1,8 @@
 from django.shortcuts import get_object_or_404, redirect, render
-#from django.contrib.auth.decorators import login_required #Add for 1. Broken access control flaw.
+from django.contrib.auth.decorators import login_required #Add for 1. Broken access control flaw.
+from django.http import HttpResponseForbidden
 
-from django.contrib.auth.hashers import check_password #Fix for weak password in 2. Cryptographic failure.
-from django.contrib.auth.hashers import make_password #same as above
+from django.contrib.auth.hashers import check_password
 
 from .models import Project
 from .forms import CommentForm
@@ -27,17 +27,12 @@ def detail(request, project_id):
     if project.is_private and not unlocked:
         if request.method == 'POST':
             submitted_password = request.POST.get('draft_password','')
-            #hashedpassword = make_password(project.draft_password) #include this with the other fix in models.py for flaw 2. cyrptgraphic failure.
             
-            #2. Cryptographic Failures flaw: Before. I use here a weak == comparison against a text stored password and no hashing.
-            if submitted_password == project.draft_password:
-
-            #For fix instead here we will remove above and change with below:
-            #if check_password(submitted_password, hashedpassword):
+            if check_password(submitted_password, project.draft_password):
                 request.session[session_key] = True
                 unlocked = True
             else:
-                error_message = 'wrong lol'
+                error_message = 'wrong password'
 
     comments = project.comment_set.order_by('pub_date')
     form = CommentForm()
@@ -54,11 +49,11 @@ def add_comment(request, project_id):
             comment.save()
     return redirect('portfolio:detail', project_id=project.id)
 
-def delete_comment(request, comment_id): #delete this for fix mentioned under.
-#@login_required
-#def delete_comment(request, comment_id):
-#    if not request.user.is_staff:
-#        return HttpResponseForbidden()
+#def delete_comment(request, comment_id): #delete this for fix mentioned under.
+@login_required(login_url='/admin/login/')
+def delete_comment(request, comment_id):
+    if not request.user.is_staff:
+        return HttpResponseForbidden()
 #The above replaces the delete comment function to disable any random's ability to simply delete comments.
     comment = get_object_or_404(Comment, pk=comment_id)
     project_id = comment.project.id
